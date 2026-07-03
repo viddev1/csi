@@ -1,0 +1,38 @@
+services:
+  mock-api:
+    build:
+      context: ../mock-api
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  agent:
+    build:
+      context: ../agent
+    ports:
+      - "7860:7860"
+    env_file:
+      - ../agent/.env
+    environment:
+      MOCK_API_BASE_URL: http://mock-api:8000
+    depends_on:
+      mock-api:
+        condition: service_healthy
+    # First run downloads the faster-whisper and Piper voice models - needs
+    # outbound internet the first time, then they're cached in the image/volume.
+    #
+    # No GPU is configured here. For the demo's small models (distil-medium.en
+    # whisper, a 14B-class LLM) a single GPU noticeably improves latency but
+    # CPU works for a scripted demo. To add GPU passthrough for the production
+    # build (see docs/voice-ai-customer-service-plan.md section 3.5), add:
+    #   deploy:
+    #     resources:
+    #       reservations:
+    #         devices:
+    #           - driver: nvidia
+    #             count: 1
+    #             capabilities: [gpu]
