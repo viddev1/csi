@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mondiale VGL — Customer Service Voice Demo</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+
+<body>
+  <div class="page">
+    <header class="masthead">
+      <div class="brand">
+        <span class="brand-name">Mondiale VGL</span>
+        <span class="brand-sub">Customer service voice demo</span>
+      </div>
+      <div class="controls">
+        <span id="status-pill" class="status-pill status-disconnected">Disconnected</span>
+        <button id="mic-btn" class="control-btn" disabled>🎤 <span id="mic-status">Mic off</span></button>
+        <button id="connect-btn" class="connect-btn">Connect</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="panel conversation-panel">
+        <h2>Conversation</h2>
+        <div id="conversation-log">
+          <div class="placeholder">Click Connect, then try: "Hi, I'm calling about shipment CW118820."</div>
+        </div>
+      </section>
+
+      <aside class="panel pipeline-panel">
+        <h2>Pipeline</h2>
+
+        <div class="stat-row">
+          <span class="stat-label">Last response latency</span>
+          <span id="latency-badge" class="stat-value stat-empty">—</span>
+        </div>
+
+        <div class="stat-row">
+          <span class="stat-label">Active tool call</span>
+          <span id="tool-badge" class="stat-value stat-empty">none</span>
+        </div>
+
+        <h3>Events</h3>
+        <div id="events-log"></div>
+      </aside>
+    </main>
+  </div>
+
+  <script type="module" src="/src/app.js"></script>
+</body>
+
+</html>

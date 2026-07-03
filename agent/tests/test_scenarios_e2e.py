@@ -33,7 +33,7 @@ from pipecat.frames.frames import FunctionCallResultFrame, LLMContextFrame  # no
 from pipecat.pipeline.pipeline import Pipeline  # noqa: E402
 from pipecat.processors.aggregators.llm_context import LLMContext  # noqa: E402
 from pipecat.services.openai.llm import OpenAILLMService  # noqa: E402
-from pipecat.tests.utils import run_test  # noqa: E402
+from pipecat.tests.utils import SleepFrame, run_test  # noqa: E402
 from tools import ALL_TOOLS  # noqa: E402
 
 
@@ -97,7 +97,16 @@ async def _run_scenario(fake_llm_url: str, user_text: str):
         tools=ALL_TOOLS,
     )
     pipeline = Pipeline([llm])
-    down_frames, _ = await run_test(pipeline, frames_to_send=[LLMContextFrame(context)])
+    # Function calls run as a background task rather than being awaited inline
+    # in the frame stream, so run_test's default (queue EndFrame right after
+    # the input frame) can race ahead of the tool call finishing under load -
+    # this genuinely flaked during the Day 12 repeatability stress test
+    # (docs/demo-build-plan.md) when the full suite ran back-to-back. SleepFrame
+    # is pipecat's own test utility for exactly this: giving async work behind
+    # a frame time to complete before the pipeline is torn down.
+    down_frames, _ = await run_test(
+        pipeline, frames_to_send=[LLMContextFrame(context), SleepFrame(sleep=0.3)]
+    )
     function_calls = [f for f in down_frames if isinstance(f, FunctionCallResultFrame)]
     return function_calls
 

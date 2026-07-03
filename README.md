@@ -14,8 +14,9 @@ agent/               Pipecat voice pipeline: VAD -> STT -> LLM (tool-calling) ->
   bot.py              Pipeline wiring + entry point
   scenarios/          Pipecat eval-format scripts for the four demo scenarios
   dev/fake_llm_server.py   Deterministic OpenAI-compatible stub used by the e2e tests
+web/                 Branded Vite + vanilla-JS client: live transcript, latency badge, tool-call indicator
 infra/               docker-compose to run mock-api + agent together
-docs/                Strategic plan and demo build plan
+docs/                Strategic plan, demo build plan, delivery script, one-pager
 ```
 
 ## What's built so far
@@ -33,6 +34,12 @@ docs/                Strategic plan and demo build plan
 - **`agent/dev/fake_llm_server.py`** + **`agent/tests/test_scenarios_e2e.py`** — a deterministic OpenAI-compatible stub that lets the four demo scenarios run through the *real* pipecat pipeline (real tool auto-registration, real tools.py, real mock-api) without needing GPU/API-key access. This validates the plumbing, not conversation quality — see the caveat in that file.
 - **`agent/scenarios/*.yaml`** — the same four scenarios written in pipecat's own eval format, ready to run with `pipecat eval run` once a real LLM is behind `bot.py` (Week 3).
 - Barge-in: comes from pipecat's default VAD-driven turn handling, already wired in `bot.py` — confirmed against pipecat's own reference examples rather than needing extra config.
+
+**Week 3 — polish and delivery prep**
+- **`web/`** — a branded Vite client built against pipecat's real `@pipecat-ai/client-js` + `@pipecat-ai/small-webrtc-transport` (the same SDK behind pipecat's own prebuilt UI). Live transcript, a turn-latency badge (VAD-detected end-of-speech to first audible bot word), and an active-tool-call indicator, so the pipeline reads as visibly doing work rather than a black box. Verified with a clean production build (139 modules, no errors); in-browser behavior itself needs a real bot to connect to.
+- **`agent/tests/test_scenario_repeatability.py`** — runs each scenario 5x in a row (the automatable slice of the Day 12 dry run). This caught a real race condition: function-call results could lose a timing race against pipeline teardown under load. Fixed in `test_scenarios_e2e.py` using pipecat's own `SleepFrame` test utility; confirmed fixed across repeated full-suite runs.
+- **`docs/demo-delivery-script.md`** — a talk track tying each scenario to the business case, for Day 14's rehearsal.
+- **`docs/one-pager.md`** — the stakeholder leave-behind from the Day 15 definition of done.
 
 ## Running the mock API (works anywhere, no GPU needed)
 
@@ -96,8 +103,22 @@ See [docs/demo-build-plan.md](docs/demo-build-plan.md) section 2 for the full sc
 | "Has CW119951 cleared customs, can you release it?" | CW119951 | Held for inspection — agent declines to authorize release, offers a broker |
 | "I want to dispute an invoice charge" | — | Out of scope — warm handoff, visible on `GET /handoffs` |
 
-## What's next (per the demo build plan)
+## Running the branded web client
 
-- Week 3: latency pass against a real LLM/STT/TTS stack, internal dry runs, fallback recording, delivery rehearsal
+```bash
+cd web
+npm install
+cp .env.example .env
+npm run dev
+```
+
+Needs a running `agent/bot.py` to actually connect to (see above) — see `web/README.md` for what each panel shows and why.
+
+## What's left (needs a real dev box, not this sandbox)
+
+- A real LLM/STT/TTS stack to run against — none of this has been exercised with real audio or real model output yet, only the plumbing.
+- The actual internal dry run (Day 12) with people playing the caller role, judging whether the guardrail phrasing and spell-back actually sound natural.
+- Recording the fallback video (Day 13).
+- Delivering the demo (Day 15) using `docs/demo-delivery-script.md` and `docs/one-pager.md`.
 
 The production path (real CargoWise integration, NZ/AU hosting, compliance sign-off) is unchanged from [docs/voice-ai-customer-service-plan.md](docs/voice-ai-customer-service-plan.md) — this demo is a subset of that architecture, not a different one.
