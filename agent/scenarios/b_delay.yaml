@@ -1,0 +1,11 @@
+# See docs/demo-build-plan.md section 2, scenario B.
+name: b_delay
+turns:
+  - user: "What's happening with booking CW114402? I heard there's a delay."
+    expect:
+      - event: function_call
+        calls:
+          - name: get_shipment_status
+            args: { reference_no: CW114402 }
+      - event: response
+        text_contains: "22"

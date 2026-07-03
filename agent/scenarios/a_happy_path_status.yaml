@@ -1,0 +1,18 @@
+# Run against a real bot once an LLM is wired up (see ../.env.example):
+#   python bot.py --transport eval &
+#   pipecat eval run scenarios/a_happy_path_status.yaml
+#
+# See docs/demo-build-plan.md section 2, scenario A.
+name: a_happy_path_status
+turns:
+  - user: "Hi, I'm calling about a shipment, the reference is CW118820."
+    expect:
+      - event: function_call
+        calls:
+          - name: spell_out_reference
+      - event: function_call
+        calls:
+          - name: get_shipment_status
+            args: { reference_no: CW118820 }
+      - event: response
+        text_contains: "Auckland"

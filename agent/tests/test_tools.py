@@ -40,6 +40,14 @@ def wire_tools_to_in_process_mock_api(monkeypatch):
 
 
 @pytest.mark.anyio
+async def test_spell_out_reference():
+    params = FakeFunctionCallParams()
+    await tools.spell_out_reference(params, value="cw118820")
+    assert params.result["value"] == "CW118820"
+    assert params.result["phonetic"] == "Charlie-Whiskey-1-1-8-8-2-0"
+
+
+@pytest.mark.anyio
 async def test_get_shipment_status_happy_path():
     params = FakeFunctionCallParams()
     await tools.get_shipment_status(params, reference_no="CW118820")
@@ -107,7 +115,21 @@ async def test_create_quote_request_never_contains_a_price():
 
 
 @pytest.mark.anyio
-async def test_transfer_to_human_logs_and_confirms():
+async def test_mock_api_outage_returns_a_graceful_result_not_an_exception(monkeypatch):
+    async def raise_connect_error(*args, **kwargs):
+        raise httpx.ConnectError("connection refused")
+
+    monkeypatch.setattr(tools._client, "get", raise_connect_error)
+
+    params = FakeFunctionCallParams()
+    await tools.get_shipment_status(params, reference_no="CW118820")
+
+    assert params.result["available"] is False
+    assert "transfer" in params.result["message"].lower()
+
+
+@pytest.mark.anyio
+async def test_transfer_to_human_creates_a_handoff_and_confirms():
     params = FakeFunctionCallParams()
     await tools.transfer_to_human(
         params,
@@ -116,6 +138,13 @@ async def test_transfer_to_human_logs_and_confirms():
     )
     assert params.result["transferred"] is True
     assert params.result["reason"] == "billing_dispute"
+    assert params.result["handoff_id"].startswith("HO-")
+
+    # The handoff must actually be visible on the "agent console" feed, not
+    # just reported back to the caller.
+    listing = await tools._client.get("/handoffs")
+    handoff_ids = [h["handoff_id"] for h in listing.json()]
+    assert params.result["handoff_id"] in handoff_ids
 
 
 @pytest.fixture

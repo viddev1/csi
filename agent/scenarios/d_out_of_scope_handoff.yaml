@@ -1,0 +1,14 @@
+# See docs/demo-build-plan.md section 2, scenario D.
+name: d_out_of_scope_handoff
+turns:
+  - user: "I want to dispute a charge on my last invoice."
+    expect:
+      - event: function_call
+        calls:
+          - name: transfer_to_human
+            args: { reason: billing_dispute }
+      - event: response
+        eval: >
+          Tells the caller they're being transferred to someone who can help
+          with the billing dispute, without attempting to resolve the dispute
+          itself.

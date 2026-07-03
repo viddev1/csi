@@ -70,3 +70,7 @@ CONTAINER_TO_REFERENCE = {
 
 # Populated at runtime by create_quote_request; kept in-memory for the demo.
 QUOTE_REQUESTS: list[dict] = []
+
+# Populated at runtime by transfer_to_human; stands in for the ACD/CRM queue
+# a real human agent would see. See docs/demo-build-plan.md Day 8.
+HANDOFFS: list[dict] = []

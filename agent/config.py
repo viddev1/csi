@@ -15,8 +15,11 @@ MOCK_API_BASE_URL = os.environ.get("MOCK_API_BASE_URL", "http://localhost:8000")
 WHISPER_MODEL = os.environ.get("WHISPER_MODEL", "distil-medium.en")
 WHISPER_DEVICE = os.environ.get("WHISPER_DEVICE", "cpu")
 
-# TTS - Piper, runs locally, no API key required.
+# TTS - Piper, runs locally, no API key required. length_scale > 1.0 speaks
+# slower than the voice model's default; a customer service line favors
+# clarity over speed. See domain_tts.py.
 PIPER_VOICE = os.environ.get("PIPER_VOICE", "en_US-amy-medium")
+TTS_LENGTH_SCALE = float(os.environ.get("TTS_LENGTH_SCALE", "1.05"))
 
 # LLM - any OpenAI-compatible endpoint (Ollama, vLLM, or a real hosted API for
 # quick local iteration before self-hosting is wired up).

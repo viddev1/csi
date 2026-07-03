@@ -106,5 +106,27 @@ def test_create_quote_request_never_returns_a_rate():
     assert body["quote_request_id"].startswith("QR-")
 
 
+def test_create_handoff_and_list():
+    resp = client.post(
+        "/handoffs",
+        json={"reason": "billing_dispute", "summary": "Caller disputes a charge on INV-4471."},
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["status"] == "pending"
+    assert body["handoff_id"].startswith("HO-")
+
+    listing = client.get("/handoffs").json()
+    assert listing[0]["handoff_id"] == body["handoff_id"]
+
+
+def test_handoffs_list_is_most_recent_first():
+    client.post("/handoffs", json={"reason": "out_of_scope", "summary": "first"})
+    client.post("/handoffs", json={"reason": "out_of_scope", "summary": "second"})
+    listing = client.get("/handoffs").json()
+    assert listing[0]["summary"] == "second"
+    assert listing[1]["summary"] == "first"
+
+
 def test_health():
     assert client.get("/health").json() == {"status": "ok"}

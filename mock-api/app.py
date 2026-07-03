@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-from fixtures import CONTAINER_TO_REFERENCE, QUOTE_REQUESTS, SHIPMENTS
+from fixtures import CONTAINER_TO_REFERENCE, HANDOFFS, QUOTE_REQUESTS, SHIPMENTS
 
 app = FastAPI(title="CargoWise-lite (mock)", version="0.1.0")
 
@@ -110,6 +110,36 @@ def create_quote_request(request: QuoteRequest):
     }
     QUOTE_REQUESTS.append(record)
     return {"quote_request_id": quote_id, "status": "pending_human_review"}
+
+
+class HandoffRequest(BaseModel):
+    reason: str
+    summary: str
+    caller_id: str | None = None
+
+
+@app.post("/handoffs")
+def create_handoff(request: HandoffRequest):
+    """Record a call handoff, as if handing it to a human agent's console.
+
+    Stands in for the real ACD/CRM handoff in production - see the warm
+    handoff step in docs/voice-ai-customer-service-plan.md section 3.1.
+    """
+    handoff_id = f"HO-{uuid.uuid4().hex[:8].upper()}"
+    record = {
+        "handoff_id": handoff_id,
+        "status": "pending",
+        **request.model_dump(),
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    HANDOFFS.append(record)
+    return record
+
+
+@app.get("/handoffs")
+def list_handoffs():
+    """List handoffs waiting for a human agent - the simulated agent console feed."""
+    return list(reversed(HANDOFFS))
 
 
 @app.get("/health")
